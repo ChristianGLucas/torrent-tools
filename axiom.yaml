@@ -1,5 +1,5 @@
 name: christiangeorgelucas/torrent-tools
-version: 0.1.1
+version: 0.1.2
 language: typescript
 description: Deterministic, offline parsing and inspection of BitTorrent .torrent metainfo files (BEP 3) and bencode data generally — normalized torrent structure, canonical SHA-1 info-hash (hex + Base32), magnet-link generation, tracker/file extraction for both single- and multi-file torrents, structural validation, and general bencode<->JSON decode/encode. Wraps the webtorrent/bencode library (MIT, zero native dependencies). No network calls, no peers, no trackers contacted — every .torrent file is supplied by the caller as bytes.
 nodes:
