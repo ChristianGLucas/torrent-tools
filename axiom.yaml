@@ -1,0 +1,37 @@
+name: christiangeorgelucas/torrent-tools
+version: 0.1.0
+language: typescript
+description: Deterministic, offline parsing and inspection of BitTorrent .torrent metainfo files (BEP 3) and bencode data generally — normalized torrent structure, canonical SHA-1 info-hash (hex + Base32), magnet-link generation, tracker/file extraction for both single- and multi-file torrents, structural validation, and general bencode<->JSON decode/encode. Wraps the webtorrent/bencode library (MIT, zero native dependencies). No network calls, no peers, no trackers contacted — every .torrent file is supplied by the caller as bytes.
+nodes:
+    - name: ParseTorrent
+      input: TorrentFile
+      output: TorrentInfo
+      description: Parse a .torrent file into its full normalized structure in one call — name, announce, announce-list, comment, created-by, creation-date (as declared, never wall-clock), encoding, private flag, piece length, piece count, total content size, single/multi-file mode, file count, and the SHA-1 info-hash (hex + Base32) as a convenience so callers don't need a second call to ComputeInfoHash. Malformed input returns a structured error, never a crash.
+    - name: ComputeInfoHash
+      input: TorrentFile
+      output: InfoHash
+      description: Compute the torrent's canonical SHA-1 info-hash — the value that identifies it across trackers, DHT, and magnet links — by decoding the torrent and canonically re-bencoding just the info dictionary (sorted keys, per BEP 3) before hashing. Returns both lowercase hex and RFC 4648 Base32 (the form magnet links use). Verified against a real, independently-computed torrent (WebTorrent's published Big Buck Bunny .torrent) as the correctness oracle.
+    - name: ListFiles
+      input: TorrentFile
+      output: FileList
+      description: List every file in a torrent — path and length — handling single-file (info.length) and multi-file (info.files[]) torrents uniformly, plus is_multi_file, total_size, and the true file_count even when the file list itself is capped (5000 entries) for very large torrents.
+    - name: ExtractTrackers
+      input: TorrentFile
+      output: TrackerList
+      description: Extract every tracker/announce URL from a torrent — the primary "announce" plus every "announce-list" (BEP 12) tier, flattened in order and deduplicated.
+    - name: GenerateMagnetLink
+      input: MagnetLinkInput
+      output: MagnetLink
+      description: Build a magnet:? URI (BEP 9) from a .torrent file's info-hash, name, and trackers — the standard shareable link a torrent client can open directly without the .torrent file itself. Optionally caps the number of embedded trackers.
+    - name: ValidateTorrent
+      input: TorrentFile
+      output: ValidationResult
+      description: Validate a .torrent file's structure against BEP 3's minimum requirements (decodes as bencode; has a top-level info dict with name, piece length, pieces, and exactly one of length/files) and report every problem found, not just the first.
+    - name: DecodeBencode
+      input: BencodeInput
+      output: BencodeDecoded
+      description: Decode an arbitrary bencode value (not necessarily a .torrent file — any integer, byte string, list, or dictionary) into a JSON string. Byte strings that are valid UTF-8 become plain JSON strings; non-UTF-8 byte strings become a one-field object (key "$bencode_bytes_base64", value the base64 bytes) so EncodeBencode can round-trip them losslessly.
+    - name: EncodeBencode
+      input: BencodeEncodeInput
+      output: BencodeEncoded
+      description: Encode a JSON value back into canonical bencode bytes (dictionary keys sorted per BEP 3) — the inverse of DecodeBencode, using the same $bencode_bytes_base64 sentinel-object convention for raw byte-strings. Every JSON number must be a whole integer (bencode has no float type).
