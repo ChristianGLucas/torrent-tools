@@ -1,6 +1,16 @@
 import { TorrentFile } from '../gen/messages_pb';
 import { computeInfoHash } from './compute_info_hash';
-import { ctx, BBB_TORRENT_B64, BBB_ORACLE, SINGLE_FILE_TORRENT_B64, SINGLE_FILE_ORACLE, MALFORMED_B64 } from './testkit';
+import {
+  ctx,
+  BBB_TORRENT_B64,
+  BBB_ORACLE,
+  SINGLE_FILE_TORRENT_B64,
+  SINGLE_FILE_ORACLE,
+  MALFORMED_B64,
+  PROTO_TORRENT_B64,
+  PROTO_TORRENT_CORRECT_INFO_HASH,
+  PROTO_TORRENT_WRONG_EMPTY_DICT_HASH,
+} from './testkit';
 
 function torrentFile(b64: string): TorrentFile {
   const f = new TorrentFile();
@@ -51,5 +61,18 @@ describe('ComputeInfoHash', () => {
   it('returns a structured error for empty input', () => {
     const result = computeInfoHash(ctx, new TorrentFile());
     expect(result.getError()).not.toBe('');
+  });
+
+  it('REGRESSION: an info dict nested under a literal "__proto__" key hashes CORRECTLY, not as an empty dict', () => {
+    // Before the fix, `info['__proto__'] = <object>` silently dropped the
+    // assignment from Object.keys(info) (the special accessor absorbed
+    // it), so encode(info) canonically re-serialized to the EMPTY
+    // dictionary "de" and this hashed as SHA-1("de") — a wrong hash
+    // completely disconnected from the info dict's real declared content,
+    // and identical for any two different "__proto__"-keyed torrents.
+    const result = computeInfoHash(ctx, torrentFile(PROTO_TORRENT_B64));
+    expect(result.getError()).toBe('');
+    expect(result.getHex()).toBe(PROTO_TORRENT_CORRECT_INFO_HASH);
+    expect(result.getHex()).not.toBe(PROTO_TORRENT_WRONG_EMPTY_DICT_HASH);
   });
 });

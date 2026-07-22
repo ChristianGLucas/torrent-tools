@@ -189,6 +189,30 @@ export const WEIRD_VALUE_B64 =
 export const WEIRD_VALUE_RAW_BYTES_B64 = '//4AgA==';
 
 /**
+ * REGRESSION FIXTURES — prototype-pollution via a literal "__proto__"
+ * dictionary/JSON key (found in adversarial review; fixed by using
+ * Object.create(null) for every dict/JSON-object accumulator in
+ * bencode_vendor.ts and lib.ts instead of `{}`). Built with the same
+ * independent from-scratch Python bencode encoder as the oracles above.
+ */
+// Bencode dict whose only key is literally "__proto__" -> {x: 1}.
+export const PROTO_KEY_ONLY_B64 = 'ZDk6X19wcm90b19fZDE6eGkxZWVl';
+
+// A .torrent whose info dict's only literal key is "__proto__", nesting a
+// normal-looking info body (name/length/piece length/pieces) inside it.
+// Before the fix this silently info-hashed as SHA-1("de") (an EMPTY dict)
+// while ParseTorrent still reported name/length/etc. from the (still
+// bracket-readable) nested data — an internally-inconsistent, silently
+// wrong result. After the fix, the info-hash below is what a correct
+// canonical re-encode of {"__proto__": {...}} produces.
+export const PROTO_TORRENT_B64 =
+  'ZDg6YW5ub3VuY2UzMTpodHRwOi8vdHJhY2tlci5leGFtcGxlL2Fubm91bmNlNDppbmZvZDk6X19wcm90b19fZDY6bGVuZ3RoaTEwMGU0Om5hbWU4OnRlc3QudHh0MTI6cGllY2UgbGVuZ3RoaTE2Mzg0ZTY6cGllY2VzMjA6QUFBQUFBQUFBQUFBQUFBQUFBQUFlZWU=';
+export const PROTO_TORRENT_CORRECT_INFO_HASH = 'dc8812ed43b6df04611a867d5c4b772b5715bbd4';
+// The WRONG hash the pre-fix bug produced (SHA-1 of the empty-dict bytes
+// "de") — asserted-against-NOT, as a tripwire against regressing.
+export const PROTO_TORRENT_WRONG_EMPTY_DICT_HASH = '600ccd1b71569232d01d110bc63e906beab04d8c';
+
+/**
  * INDEPENDENT ORACLE #3 — RFC 4648 section 10's own published Base32 test
  * vectors (https://www.rfc-editor.org/rfc/rfc4648#section-10), transcribed
  * by hand, padding stripped (this package's base32Encode is deliberately

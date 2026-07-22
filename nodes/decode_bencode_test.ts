@@ -1,6 +1,13 @@
 import { BencodeInput } from '../gen/messages_pb';
 import { decodeBencode } from './decode_bencode';
-import { ctx, WEIRD_VALUE_B64, WEIRD_VALUE_RAW_BYTES_B64, MALFORMED_B64, BENCODE_INTEGER_B64 } from './testkit';
+import {
+  ctx,
+  WEIRD_VALUE_B64,
+  WEIRD_VALUE_RAW_BYTES_B64,
+  MALFORMED_B64,
+  BENCODE_INTEGER_B64,
+  PROTO_KEY_ONLY_B64,
+} from './testkit';
 
 function bencodeInput(b64: string): BencodeInput {
   const i = new BencodeInput();
@@ -43,5 +50,17 @@ describe('DecodeBencode', () => {
   it('returns a structured error for empty input', () => {
     const result = decodeBencode(ctx, new BencodeInput());
     expect(result.getError()).not.toBe('');
+  });
+
+  it('REGRESSION: a dictionary key literally "__proto__" decodes to a real, visible JSON property', () => {
+    // Before the fix, decodeDictionary's `dict[key] = value` on a plain {}
+    // silently dropped a "__proto__" key (the special accessor absorbed
+    // the assignment), so it never appeared in the output JSON at all.
+    const result = decodeBencode(ctx, bencodeInput(PROTO_KEY_ONLY_B64));
+    expect(result.getError()).toBe('');
+    const parsed = JSON.parse(result.getJson());
+    expect(Object.prototype.hasOwnProperty.call(parsed, '__proto__')).toBe(true);
+    expect(parsed.__proto__).toEqual({ x: 1 });
+    expect(Object.keys(parsed)).toEqual(['__proto__']);
   });
 });

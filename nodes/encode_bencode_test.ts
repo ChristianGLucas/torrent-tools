@@ -90,4 +90,30 @@ describe('EncodeBencode', () => {
     const result = encodeBencode(ctx, new BencodeEncodeInput());
     expect(result.getError()).not.toBe('');
   });
+
+  it('REGRESSION: a "__proto__" key round-trips as a real dictionary entry, not silently dropped', () => {
+    // Deliberately a raw JSON TEXT string, NOT `JSON.stringify({__proto__: ...})`
+    // — that JS object-LITERAL syntax is special-cased by the language spec
+    // itself (it sets the object's actual [[Prototype]] at construction,
+    // producing an object with ZERO own properties), which is a different
+    // mechanism from what a caller's JSON payload triggers. The real attack
+    // surface is JSON TEXT parsed via JSON.parse, which uses
+    // CreateDataProperty semantics and DOES produce a genuine own
+    // "__proto__" property — exactly what jsonToBencodeValue's `out[k] = ...`
+    // accumulator must then preserve rather than silently drop.
+    const json = '{"__proto__":{"x":1}}';
+    const result = encodeBencode(ctx, encodeInput(json));
+    expect(result.getError()).toBe('');
+    expect(asBuf(result.getData_asU8())).toEqual(Buffer.from('d9:__proto__d1:xi1eee'));
+    // And it must NOT be the empty-dict encoding (the pre-fix bug's output).
+    expect(asBuf(result.getData_asU8())).not.toEqual(Buffer.from('de'));
+  });
+
+  it('REGRESSION: "__proto__" as a key does not pollute Object.prototype for subsequent calls', () => {
+    encodeBencode(ctx, encodeInput('{"__proto__":{"polluted":true}}'));
+    // If the buggy assignment had actually reached Object.prototype (rather
+    // than being safely stored as an own property on a null-prototype
+    // object), every plain object in the process would now have `.polluted`.
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
 });

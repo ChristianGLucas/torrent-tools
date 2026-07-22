@@ -258,7 +258,12 @@ export function bencodeToJson(v: BencodeValue): unknown {
   if (typeof v === 'number') {
     return v;
   }
-  const out: Record<string, unknown> = {};
+  // Object.create(null), NOT {} — see the identical rationale on
+  // bencode_vendor.ts's decodeDictionary: a bracket-assignment `out[k] = ...`
+  // where k is the literal string "__proto__" silently reassigns {}'s
+  // prototype (or no-ops) instead of creating an own property, so that key's
+  // data would otherwise vanish from this JSON output with no error.
+  const out: Record<string, unknown> = Object.create(null);
   for (const [k, val] of Object.entries(v)) {
     out[k] = bencodeToJson(val);
   }
@@ -293,7 +298,15 @@ export function jsonToBencodeValue(v: unknown, depth = 0): unknown {
       }
       return Buffer.from(b64, 'base64');
     }
-    const out: Record<string, unknown> = {};
+    // Object.create(null), NOT {} — same reason as bencodeToJson above:
+    // `out['__proto__'] = ...` on a plain {} silently drops the entry
+    // instead of storing it, which is exactly how a crafted
+    // {"__proto__": {...}} JSON payload previously vanished from the
+    // re-encoded bencode with no error (verified: it produced the bytes
+    // for an empty dictionary, "de", and therefore SHA-1("de") as the
+    // info-hash for an info dict whose visible fields were anything but
+    // empty — a silently wrong, internally-inconsistent result).
+    const out: Record<string, unknown> = Object.create(null);
     for (const [k, val] of Object.entries(obj)) {
       out[k] = jsonToBencodeValue(val, depth + 1);
     }

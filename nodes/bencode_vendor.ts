@@ -151,7 +151,19 @@ function decodeNext(state: DecoderState, depth: number): BencodeValue {
 
 function decodeDictionary(state: DecoderState, depth: number): { [key: string]: BencodeValue } {
   state.position++;
-  const dict: { [key: string]: BencodeValue } = {};
+  // Object.create(null), NOT {} — a bencode dictionary key is caller-
+  // controlled text, and a plain {} treats the literal key "__proto__" as
+  // the special prototype-accessor property instead of an own data
+  // property: `dict['__proto__'] = value` silently reassigns the object's
+  // prototype (or is dropped entirely, if `value` isn't itself an object)
+  // rather than storing the entry, and it never shows up in
+  // Object.keys()/Object.entries() — so the data silently vanishes from
+  // every canonical re-encode (encodeValue's Object.keys(...).sort()) while
+  // remaining reachable via bracket access elsewhere, producing internally
+  // inconsistent output (e.g. a wrong, disconnected info-hash) with no
+  // error raised. A null-prototype object has no such accessor: every key,
+  // including "__proto__"/"constructor", becomes a genuine own property.
+  const dict: { [key: string]: BencodeValue } = Object.create(null);
   while (state.position < state.data.length && state.data[state.position] !== END_OF_TYPE) {
     const keyBuf = decodeBuffer(state);
     let key = arr2text(keyBuf);

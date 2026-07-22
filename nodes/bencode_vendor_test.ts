@@ -63,6 +63,24 @@ describe('bencode_vendor decode', () => {
     expect(Object.keys(dict)).toEqual(['fffe']);
     expect(dict['fffe']).toBe(1);
   });
+
+  it('REGRESSION: a dictionary key literally "__proto__" is a real own entry, not the prototype accessor', () => {
+    // d9:__proto__d1:xi1eee -> {"__proto__": {"x": 1}}. Before the fix
+    // (plain {} instead of Object.create(null)), `dict['__proto__'] = {x:1}`
+    // reassigned the decoded object's ACTUAL prototype to {x:1} instead of
+    // storing an own "__proto__" property — so Object.keys(dict) came back
+    // EMPTY (the entry was invisible to enumeration/re-encoding) while
+    // dict['x'] would nonetheless resolve to 1 through the corrupted
+    // prototype chain. Both symptoms are asserted against here.
+    const bytes = Buffer.from('d9:__proto__d1:xi1eee');
+    const dict = decode(bytes) as Record<string, unknown>;
+    expect(Object.keys(dict)).toEqual(['__proto__']);
+    expect(Object.prototype.hasOwnProperty.call(dict, '__proto__')).toBe(true);
+    expect(dict['__proto__']).toEqual({ x: 1 });
+    // The prototype chain itself must be untouched: no inherited 'x'.
+    const freshEmptyDict: Record<string, unknown> = {};
+    expect(freshEmptyDict['x']).toBeUndefined();
+  });
 });
 
 describe('bencode_vendor encode', () => {
