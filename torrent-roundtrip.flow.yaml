@@ -1,0 +1,24 @@
+# Axiom flow — composes published nodes into a graph.
+# Composability smoke check for christiangeorgelucas/torrent-tools: decode a
+# bencode value to JSON, then re-encode that JSON back to bencode bytes —
+# proving the DecodeBencode -> EncodeBencode edge (json:string -> json:string)
+# actually type-checks and executes across the DEPLOYED nodes, not just
+# locally in a unit test.
+name: torrent-roundtrip
+description: "Decode a bencode value to JSON, then re-encode it back to bencode bytes."
+
+nodes:
+  - alias: decode
+    package: christiangeorgelucas/torrent-tools@0.1.0
+    node: DecodeBencode
+  - alias: encode
+    package: christiangeorgelucas/torrent-tools@0.1.0
+    node: EncodeBencode
+
+edges:
+  - from: decode
+    to: encode
+    adapter:
+      json: input.json
+
+start: decode
