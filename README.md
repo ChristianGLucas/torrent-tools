@@ -2,7 +2,7 @@
 
 Deterministic, offline parsing and inspection of BitTorrent `.torrent` metainfo files
 ([BEP 3](http://bittorrent.org/beps/bep_0003.html)) and bencode data generally, for the
-[Axiom](https://axiom.co) marketplace, published under the `christiangeorgelucas` handle.
+[Axiom](https://axiomide.com) marketplace, published under the `christiangeorgelucas` handle.
 
 The algorithmic core (bencode decode/encode) is a faithful TypeScript port of
 [`bencode`](https://github.com/webtorrent/node-bencode) (MIT) — the standard pure-JS bencode
