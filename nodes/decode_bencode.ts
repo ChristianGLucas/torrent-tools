@@ -1,7 +1,7 @@
 import { BencodeInput, BencodeDecoded } from '../gen/messages_pb';
 import { AxiomContext } from '../gen/axiomContext';
 import { decode } from './bencode_vendor';
-import { checkSize, bencodeToJson, errorToken, TorrentError } from './lib';
+import { bencodeToJson, errorToken, TorrentError } from './lib';
 
 /**
  * Decode an arbitrary bencode value — not necessarily a .torrent file, any
@@ -17,7 +17,6 @@ export function decodeBencode(ax: AxiomContext, input: BencodeInput): BencodeDec
   const out = new BencodeDecoded();
   try {
     const data = input.getData_asU8();
-    checkSize(data, 'data');
     if (!data || data.length === 0) {
       throw new TorrentError('NOT_BENCODE', 'data is empty');
     }

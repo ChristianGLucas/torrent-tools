@@ -105,7 +105,7 @@ message InfoHash {
   // RFC 4648 Base32, 32 characters (no padding) — the form magnet links use.
   string base32 = 2;
   // Structured error token on failure: NOT_BENCODE (input doesn't parse as
-  // bencode), MISSING_INFO_DICT (no top-level "info" dictionary), INPUT_TOO_LARGE,
+  // bencode), MISSING_INFO_DICT (no top-level "info" dictionary),
   // TOO_DEEPLY_NESTED. Empty on success.
   string error = 3;
 }
@@ -115,17 +115,16 @@ message InfoHash {
 // The file listing for a torrent, handling both single-file (info.length)
 // and multi-file (info.files[]) modes uniformly.
 message FileList {
-  // One entry per file, in declared order. Capped at 5000 entries for very
-  // large torrents (see `truncated`); `file_count` always reports the true
-  // total regardless of truncation.
+  // One entry per file, in declared order. No package-level count cap (the
+  // platform bounds payload size); `file_count` is always its length.
   repeated TorrentEntry files = 1;
   // True if info.files is present (multi-file); false for single-file mode.
   bool is_multi_file = 2;
   // Sum of every file's length.
   int64 total_size = 3;
-  // True total number of files, even when `files` was truncated.
+  // Total number of files.
   int32 file_count = 4;
-  // True if `files` was capped short of `file_count` (a 5000+ file torrent).
+  // Always false: `files` is never truncated. Kept for wire compatibility.
   bool truncated = 5;
   // Structured error token on failure; same vocabulary as InfoHash.error.
   string error = 6;
@@ -236,7 +235,7 @@ message BencodeEncoded {
   // Raw bencoded bytes.
   bytes data = 1;
   // Structured error token on failure: INVALID_JSON, UNSUPPORTED_JSON_VALUE
-  // (e.g. a non-integer number, null at the top level), INPUT_TOO_LARGE,
-  // TOO_DEEPLY_NESTED. Empty on success.
+  // (e.g. a non-integer number, null at the top level), TOO_DEEPLY_NESTED.
+  // Empty on success.
   string error = 2;
 }

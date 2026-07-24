@@ -1,12 +1,12 @@
 import { TorrentFile, FileList, TorrentEntry } from '../gen/messages_pb';
 import { AxiomContext } from '../gen/axiomContext';
-import { decodeTorrentBytes, getInfoDict, extractFiles, MAX_FILES_RETURNED, errorToken } from './lib';
+import { decodeTorrentBytes, getInfoDict, extractFiles, errorToken } from './lib';
 
 /**
  * List every file in a torrent — path and length — handling single-file
  * (info.length) and multi-file (info.files[]) torrents uniformly, plus
- * is_multi_file, total_size, and the true file_count even when the file
- * list itself is capped (5000 entries) for very large torrents.
+ * is_multi_file, total_size, and file_count. No package-level cap on how
+ * many files are returned (the platform bounds payload size).
  *
  * @param ax - Platform context: ax.log for logging, ax.secrets for secrets.
  */
@@ -28,7 +28,6 @@ export function listFiles(ax: AxiomContext, input: TorrentFile): FileList {
     out.setIsMultiFile(files.isMultiFile);
     out.setTotalSize(files.totalSize);
     out.setFileCount(files.fileCount);
-    out.setTruncated(files.fileCount > MAX_FILES_RETURNED);
     return out;
   } catch (e) {
     out.setError(errorToken(e));

@@ -6,7 +6,6 @@ import {
   asUtf8,
   computeInfoHashBytes,
   extractTrackers,
-  MAX_TRACKERS_HARD_CAP,
   errorToken,
 } from './lib';
 
@@ -29,9 +28,12 @@ export function generateMagnetLink(ax: AxiomContext, input: MagnetLinkInput): Ma
     const hex = hash.toString('hex');
     out.setInfoHashHex(hex);
 
+    // max_trackers > 0 caps the embedded list at that many; 0 (unset) means
+    // every tracker found, with no package-level ceiling on top of that —
+    // the platform bounds payload size.
     const requested = input.getMaxTrackers();
-    const cap = requested > 0 ? Math.min(requested, MAX_TRACKERS_HARD_CAP) : MAX_TRACKERS_HARD_CAP;
-    const trackers = extractTrackers(top).slice(0, cap);
+    const allTrackers = extractTrackers(top);
+    const trackers = requested > 0 ? allTrackers.slice(0, requested) : allTrackers;
 
     const name = asUtf8(info['name']);
     const parts = [`xt=urn:btih:${hex}`];

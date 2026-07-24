@@ -1,5 +1,5 @@
 name: christiangeorgelucas/torrent-tools
-version: 0.1.2
+version: 0.1.3
 language: typescript
 description: Deterministic, offline parsing and inspection of BitTorrent .torrent metainfo files (BEP 3) and bencode data generally — normalized torrent structure, canonical SHA-1 info-hash (hex + Base32), magnet-link generation, tracker/file extraction for both single- and multi-file torrents, structural validation, and general bencode<->JSON decode/encode. Wraps the webtorrent/bencode library (MIT, zero native dependencies). No network calls, no peers, no trackers contacted — every .torrent file is supplied by the caller as bytes.
 nodes:
@@ -14,7 +14,7 @@ nodes:
     - name: ListFiles
       input: TorrentFile
       output: FileList
-      description: List every file in a torrent — path and length — handling single-file (info.length) and multi-file (info.files[]) torrents uniformly, plus is_multi_file, total_size, and the true file_count even when the file list itself is capped (5000 entries) for very large torrents.
+      description: List every file in a torrent — path and length — handling single-file (info.length) and multi-file (info.files[]) torrents uniformly, plus is_multi_file, total_size, and file_count.
     - name: ExtractTrackers
       input: TorrentFile
       output: TrackerList

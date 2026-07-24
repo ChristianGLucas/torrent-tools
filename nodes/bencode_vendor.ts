@@ -20,9 +20,10 @@
 // published .torrent's independently-documented info-hash in
 // bencode_vendor_test.ts / compute_info_hash_test.ts.
 //
-// Differences from the original, both deliberate hardening (see MAX_DEPTH
-// below and lib.ts's MAX_INPUT_BYTES) — not behavior changes to the encoding
-// itself:
+// Differences from the original, deliberate hardening (see MAX_DEPTH below —
+// a genuine stack-safety bound, unlike the payload-size guards this package
+// used to also carry, which were removed: that's the platform's job) — not
+// behavior changes to the encoding itself:
 //   - No shared mutable state: the original's `decode.position` etc. live on
 //     the exported function object itself; here each decode() call gets its
 //     own local state object.

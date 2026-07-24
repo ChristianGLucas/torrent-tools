@@ -14,27 +14,6 @@
 import * as crypto from 'crypto';
 import { BencodeValue, BencodeError, BencodeTooDeepError, MAX_DEPTH, decode, encode } from './bencode_vendor';
 
-/** Ceiling for any raw bencode/.torrent input (TorrentFile.data,
- * MagnetLinkInput.data, BencodeInput.data). 4,000,000 bytes — at the ~4 MiB
- * Axiom transport cap, so this rejects with a clear structured error rather
- * than letting an oversized payload get cut off in transit or make the
- * node do needless work. Real .torrent files are almost always under a few
- * hundred KB even for huge multi-thousand-file collections (the `pieces`
- * field, the largest contributor, is only 20 bytes per piece). */
-export const MAX_INPUT_BYTES = 4_000_000;
-
-/** Ceiling on entries returned by ListFiles/computed file listings. A
- * torrent can legitimately declare tens of thousands of files (a large
- * dataset mirror); returning them all could itself approach the transport
- * cap. `file_count` always reports the true total regardless of this cap —
- * see FileList.truncated. */
-export const MAX_FILES_RETURNED = 5000;
-
-/** Safety ceiling on tracker URLs embedded in a generated magnet link,
- * applied even when MagnetLinkInput.max_trackers is 0 (unset/"all"). No
- * real torrent needs anywhere near this many trackers. */
-export const MAX_TRACKERS_HARD_CAP = 200;
-
 /** Structured error raised by this package's own domain logic (as opposed to
  * a raw BencodeError from the decoder). `token` is the stable, documented
  * error string every node's `error` output field uses. */
@@ -59,14 +38,6 @@ export function errorToken(e: unknown): string {
   return `INTERNAL_ERROR: ${String(e)}`;
 }
 
-/** Rejects oversized input (by actual byte length, not any decoded size) up
- * front, before a single byte is parsed. */
-export function checkSize(data: Uint8Array, field: string): void {
-  if (data.length > MAX_INPUT_BYTES) {
-    throw new TorrentError('INPUT_TOO_LARGE', `${field} exceeds ${MAX_INPUT_BYTES} bytes`);
-  }
-}
-
 function isDict(v: BencodeValue | undefined): v is { [key: string]: BencodeValue } {
   return typeof v === 'object' && v !== null && !Array.isArray(v) && !(v instanceof Uint8Array);
 }
@@ -74,9 +45,8 @@ function isDict(v: BencodeValue | undefined): v is { [key: string]: BencodeValue
 /** Decodes raw .torrent/bencode bytes and requires the top-level value to be
  * a dictionary (every valid .torrent file's top level is a dict; a bare
  * bencode integer/string/list is syntactically valid bencode but never a
- * valid .torrent). Applies the size bound first. */
+ * valid .torrent). */
 export function decodeTorrentBytes(data: Uint8Array, field = 'data'): { [key: string]: BencodeValue } {
-  checkSize(data, field);
   if (!data || data.length === 0) {
     throw new TorrentError('NOT_BENCODE', `${field} is empty`);
   }
@@ -179,9 +149,9 @@ export interface ExtractedFiles {
  * modes uniformly: single-file (info.length present, the torrent's own
  * `name` is the file path) and multi-file (info.files[], each with its own
  * `length` and a `path` list of path segments joined with "/"). Neither
- * present (or both) is a structural error. `entries` is capped at
- * MAX_FILES_RETURNED; `fileCount`/`totalSize` always reflect the true full
- * set regardless of the cap. */
+ * present (or both) is a structural error. `entries` contains every file
+ * (no package-level count cap — the platform bounds payload size);
+ * `fileCount`/`totalSize` are always its length/sum. */
 export function extractFiles(info: { [key: string]: BencodeValue }): ExtractedFiles {
   const filesField = asArray(info['files']);
   const lengthField = info['length'];
@@ -221,9 +191,7 @@ export function extractFiles(info: { [key: string]: BencodeValue }): ExtractedFi
     }
     const path = pathParts.map((p) => asUtf8(p)).join('/');
     totalSize += length;
-    if (entries.length < MAX_FILES_RETURNED) {
-      entries.push({ path, length });
-    }
+    entries.push({ path, length });
   }
   return {
     entries,

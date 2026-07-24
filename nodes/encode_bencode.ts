@@ -1,7 +1,7 @@
 import { BencodeEncodeInput, BencodeEncoded } from '../gen/messages_pb';
 import { AxiomContext } from '../gen/axiomContext';
 import { encode, BencodeError, BencodeTooDeepError } from './bencode_vendor';
-import { jsonToBencodeValue, errorToken, TorrentError, MAX_INPUT_BYTES } from './lib';
+import { jsonToBencodeValue, errorToken, TorrentError } from './lib';
 
 /**
  * Encode a JSON value back into canonical bencode bytes (dictionary keys
@@ -15,9 +15,6 @@ export function encodeBencode(ax: AxiomContext, input: BencodeEncodeInput): Benc
   const out = new BencodeEncoded();
   try {
     const json = input.getJson();
-    if (Buffer.byteLength(json, 'utf8') > MAX_INPUT_BYTES) {
-      throw new TorrentError('INPUT_TOO_LARGE', `json exceeds ${MAX_INPUT_BYTES} bytes`);
-    }
     if (!json || json.trim().length === 0) {
       throw new TorrentError('INVALID_JSON', 'json is empty');
     }

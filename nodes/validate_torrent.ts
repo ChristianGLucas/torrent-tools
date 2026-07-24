@@ -1,7 +1,7 @@
 import { TorrentFile, ValidationResult } from '../gen/messages_pb';
 import { AxiomContext } from '../gen/axiomContext';
 import { BencodeValue, decode } from './bencode_vendor';
-import { checkSize, asDict, asBytes, asArray, TorrentError, errorToken } from './lib';
+import { asDict, asBytes, asArray, TorrentError, errorToken } from './lib';
 
 /**
  * Validate a .torrent file's structure against BEP 3's minimum
@@ -17,7 +17,6 @@ export function validateTorrent(ax: AxiomContext, input: TorrentFile): Validatio
 
   let top: BencodeValue;
   try {
-    checkSize(data, 'data');
     if (!data || data.length === 0) {
       throw new TorrentError('NOT_BENCODE', 'data is empty');
     }

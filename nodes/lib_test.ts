@@ -1,7 +1,7 @@
 // Direct unit tests of lib.ts's standalone helpers not already fully
 // exercised through node-level tests: base32Encode against the RFC 4648
-// oracle, and the size/depth bounds.
-import { base32Encode, checkSize, TorrentError, MAX_INPUT_BYTES } from './lib';
+// oracle.
+import { base32Encode } from './lib';
 import { RFC4648_BASE32_VECTORS } from './testkit';
 
 describe('base32Encode', () => {
@@ -19,22 +19,5 @@ describe('base32Encode', () => {
   it('is deterministic', () => {
     const bytes = Buffer.from([1, 2, 3, 4, 5]);
     expect(base32Encode(bytes)).toBe(base32Encode(bytes));
-  });
-});
-
-describe('checkSize', () => {
-  it('accepts input at or under the cap', () => {
-    expect(() => checkSize(new Uint8Array(MAX_INPUT_BYTES), 'data')).not.toThrow();
-  });
-
-  it('rejects input over the cap with a structured INPUT_TOO_LARGE error', () => {
-    expect(() => checkSize(new Uint8Array(MAX_INPUT_BYTES + 1), 'data')).toThrow(TorrentError);
-    try {
-      checkSize(new Uint8Array(MAX_INPUT_BYTES + 1), 'data');
-      fail('expected checkSize to throw');
-    } catch (e) {
-      expect(e).toBeInstanceOf(TorrentError);
-      expect((e as TorrentError).token).toBe('INPUT_TOO_LARGE');
-    }
   });
 });
